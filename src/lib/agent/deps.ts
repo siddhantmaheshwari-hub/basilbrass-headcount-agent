@@ -2,6 +2,7 @@ import { getDb, type Db } from "@/db";
 import { env } from "../env";
 import { gmailInbox, gmailTransport, type MailInbox, type MailTransport } from "../email/transport";
 import { geminiCaller, type ModelCaller } from "../classifier/classify";
+import { demoTransport, isDemoMode, keywordCaller } from "../demo";
 
 export type AgentDeps = {
   db: Db;
@@ -19,13 +20,15 @@ export type AgentDeps = {
 };
 
 export function prodDeps(): AgentDeps {
+  const demo = isDemoMode();
+  const hasGmail = !!(env.gmailUser && env.gmailAppPassword);
   return {
     db: getDb(),
-    transport: gmailTransport(),
-    inbox: env.gmailUser && env.gmailAppPassword ? gmailInbox() : null,
-    caller: env.geminiApiKey ? geminiCaller(env.geminiApiKey, env.geminiModel) : null,
+    transport: demo && !hasGmail ? demoTransport() : gmailTransport(),
+    inbox: hasGmail ? gmailInbox() : null,
+    caller: env.geminiApiKey ? geminiCaller(env.geminiApiKey, env.geminiModel) : demo ? keywordCaller() : null,
     now: () => new Date(),
-    botAddress: env.gmailUser,
+    botAddress: env.gmailUser || "basilbrass.demo@gmail.com",
     tz: env.timezone,
     throttleMs: 400,
     aiRetryBaseMs: 1000,

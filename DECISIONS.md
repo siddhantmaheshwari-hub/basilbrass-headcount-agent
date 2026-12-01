@@ -17,3 +17,5 @@
 15. **Gemini model default `gemini-flash-latest`** (alias for the current Flash model), overridable via `GEMINI_MODEL`.
 16. **UI kept lean** (Tailwind + hand-written components rather than the shadcn generator) to hit the deadline; all screens and buttons are functional.
 17. **Tests use PGlite** (in-process Postgres) with the same Drizzle migrations, a mock transport/inbox and a fake clock.
+
+18. **Local demo mode** (development only, no DATABASE_URL): in-process Postgres (PGlite) with the real migrations, emails logged instead of sent, keyword reader instead of Gemini, access code `demo`. Lets a reviewer click through every screen before keys exist. Never active in production.

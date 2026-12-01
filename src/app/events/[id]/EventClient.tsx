@@ -6,6 +6,7 @@ import { Play, RefreshCw, Lock, Download, FileText, Loader2, Crown, AlertTriangl
 import type { EventView } from "@/lib/queries";
 import { GUEST_STATUS, STATUS_LABEL, fmtTime, inr, minutesLeft, toneClass } from "@/lib/ui";
 import { EvalButton } from "@/components/client";
+import { ConfirmDialog, HoverCard } from "@/components/ui";
 
 type Toast = { msg: string; tone: "ok" | "danger" } | null;
 
@@ -16,6 +17,8 @@ export default function EventClient({ initial }: { initial: EventView }) {
   const [filter, setFilter] = useState("all");
   const [q, setQ] = useState("");
   const [showTest, setShowTest] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [confirmStart, setConfirmStart] = useState(false);
   const [, force] = useState(0);
   const e = v.event;
   const open = ["sending_invites", "collecting", "closing"].includes(e.status);
@@ -122,10 +125,11 @@ export default function EventClient({ initial }: { initial: EventView }) {
         </div>
         <GuestTable guests={v.guests} byId={byId} replies={v.replies} />
         <div className="sticky bottom-4 flex justify-end">
-          <button className="btn btn-primary text-base px-6 py-3 shadow-lg" disabled={!!busy} onClick={() => act("start", { action: "start" }, "RSVPs started — invitations are going out")}>
+          <button className="btn btn-primary text-base px-6 py-3 shadow-lg" disabled={!!busy} onClick={() => setConfirmStart(true)}>
             {busy === "start" ? <Loader2 size={18} className="animate-spin" /> : <Play size={18} />} Start RSVPs ({v.guests.length} invitations)
           </button>
         </div>
+        <ConfirmDialog open={confirmStart} title={`Send ${v.guests.length} invitations now?`} confirmLabel="Start RSVPs" body={<>Every guest on the list gets an invitation email right away. The RSVP window closes in {e.rsvpWindowMinutes} minutes.</>} onCancel={() => setConfirmStart(false)} onConfirm={() => { setConfirmStart(false); act("start", { action: "start" }, "RSVPs started — invitations are going out"); }} />
         <ToastView t={toast} />
       </div>
     );
@@ -144,7 +148,7 @@ export default function EventClient({ initial }: { initial: EventView }) {
         {open && (
           <>
             <button className="btn btn-ghost" disabled={!!busy} onClick={() => runAgent()}>{busy === "tick" ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Run agent now</button>
-            <button className="btn btn-danger" disabled={!!busy} onClick={() => { if (confirm("Close RSVPs now? Waitlist emails and the Final headcount will be sent immediately. This cannot be undone.")) act("close", { action: "close" }, "RSVPs closed — final headcount sent"); }}>
+            <button className="btn btn-danger" disabled={!!busy} onClick={() => setConfirmClose(true)}>
               <Lock size={16} /> Close RSVPs now
             </button>
           </>
@@ -191,7 +195,7 @@ export default function EventClient({ initial }: { initial: EventView }) {
             <h3 className="font-semibold mb-1">Cost & safety</h3>
             <p>AI reading cost: <b>{inr(v.aiCost.inr)}</b> ({v.aiCost.calls} reads)</p>
             <p>Emails sent: <b>{v.emails.filter((m) => m.status === "sent").length}</b> · failed/bounced: {v.emails.filter((m) => m.status !== "sent").length}</p>
-            <p className="text-muted">Inbox: {v.inbox.state === "ok" ? `checked ${fmtTime(v.inbox.detail)}` : v.inbox.state}</p>
+            <p className="text-muted">Guest inbox: {v.inbox.state === "ok" ? `checked ${fmtTime(v.inbox.detail)}` : v.inbox.state === "not_configured" ? "not connected (email keys missing)" : v.inbox.state === "auth_failed" ? "sign-in failed" : v.inbox.state === "error" ? "temporarily unreachable — retrying" : "not checked yet"}</p>
           </div>
           <div className="card p-5">
             <h3 className="font-semibold mb-2">Activity</h3>
@@ -204,6 +208,7 @@ export default function EventClient({ initial }: { initial: EventView }) {
           </div>
         </aside>
       </div>
+      <ConfirmDialog open={confirmClose} danger title="Close RSVPs now?" confirmLabel="Close and send final headcount" body={<>Waitlist emails, VIP escalations and the Final headcount will be sent to the host immediately. Replies after this are logged but not counted. This cannot be undone.</>} onCancel={() => setConfirmClose(false)} onConfirm={() => { setConfirmClose(false); act("close", { action: "close" }, "RSVPs closed — final headcount sent"); }} />
       <ToastView t={toast} />
     </div>
   );
@@ -254,9 +259,14 @@ function GuestTable({ guests, byId, replies }: { guests: EventView["guests"]; by
                 <td className="p-3">{g.dietary.map((d) => <span key={d.category} className="pill bg-line text-ink mr-1 mb-1">{d.category}{d.count > 1 ? ` ×${d.count}` : ""}</span>)}</td>
                 <td className="p-3 max-w-[260px]">
                   {g.lastReplyExcerpt ? (
-                    <span title={`Full reply: ${full?.text ?? g.lastReplyExcerpt}\n\nAI evidence: ${g.aiEvidence ?? "—"}\nConfidence: ${g.aiConfidence != null ? Math.round(g.aiConfidence * 100) + "%" : "—"}${full?.source === "test" ? "\n(test console)" : ""}`} className="line-clamp-2 cursor-help">
-                      &ldquo;{g.lastReplyExcerpt}&rdquo;
-                    </span>
+                    <HoverCard trigger={<span className="line-clamp-2 cursor-help">&ldquo;{g.lastReplyExcerpt}&rdquo;</span>}>
+                      <span className="block text-xs text-muted mb-1">Full reply{full?.source === "test" ? " (test console)" : ""}</span>
+                      <span className="block whitespace-pre-wrap">{full?.text ?? g.lastReplyExcerpt}</span>
+                      <span className="block text-xs text-muted mt-3">What we read from it</span>
+                      <span className="block">{GUEST_STATUS[g.status]?.label ?? g.status}{g.status === "attending" ? `, party of ${1 + g.plusOnes}` : ""}</span>
+                      {g.aiEvidence && <span className="block text-xs mt-1">Evidence: &ldquo;{g.aiEvidence}&rdquo;</span>}
+                      {g.aiConfidence != null && <span className="block text-xs text-muted mt-1">Confidence {Math.round(g.aiConfidence * 100)}%</span>}
+                    </HoverCard>
                   ) : <span className="text-muted">—</span>}
                 </td>
                 <td className="p-3 text-center">{g.emailsSent}</td>

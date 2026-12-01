@@ -14,8 +14,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen">
         <header className="border-b border-line bg-surface/70 backdrop-blur sticky top-0 z-20">
-          <nav className="mx-auto max-w-6xl px-4 h-14 flex items-center gap-5 text-sm">
-            <Link href="/" className="font-serif text-xl text-primary mr-auto">
+          <nav className="mx-auto max-w-6xl px-4 h-14 flex items-center gap-3 sm:gap-5 text-xs sm:text-sm whitespace-nowrap">
+            <Link href="/" className="font-serif text-lg sm:text-xl text-primary mr-auto whitespace-nowrap">
               Basil <span className="text-brass">&amp;</span> Brass
             </Link>
             <Link href="/" className="hover:text-primary">Events</Link>

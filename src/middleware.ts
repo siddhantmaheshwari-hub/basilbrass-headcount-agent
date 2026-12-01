@@ -8,12 +8,16 @@ export async function accessToken(code: string) {
   return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+export function accessCode() {
+  return process.env.APP_ACCESS_CODE || (process.env.NODE_ENV !== "production" ? "demo" : "");
+}
+
 const PUBLIC = ["/login", "/api/login", "/api/cron", "/BasilBrass_Input_Template.xlsx"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (PUBLIC.some((p) => pathname.startsWith(p)) || pathname.startsWith("/_next") || pathname === "/favicon.ico") return NextResponse.next();
-  const code = process.env.APP_ACCESS_CODE ?? "";
+  const code = accessCode();
   const cookie = req.cookies.get(COOKIE)?.value;
   if (code && cookie === (await accessToken(code))) return NextResponse.next();
   if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Please sign in with the access code." }, { status: 401 });

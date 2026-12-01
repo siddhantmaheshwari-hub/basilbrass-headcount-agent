@@ -4,16 +4,20 @@ import { listEvents } from "@/lib/queries";
 import { UploadCard } from "@/components/client";
 import { STATUS_LABEL, fmtTime, minutesLeft, toneClass } from "@/lib/ui";
 import { missingEnv } from "@/lib/env";
+import { isDemoMode } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
+  const demo = isDemoMode();
   const missing = missingEnv();
-  if (missing.includes("DATABASE_URL")) return <Setup missing={missing} />;
+  if (!demo && missing.includes("DATABASE_URL")) return <Setup missing={missing} />;
   const evs = await listEvents(getDb());
   return (
     <div className="space-y-8">
-      {missing.length > 0 && <Setup missing={missing} compact />}
+      {demo ? (
+        <div className="card p-4 border-brass text-sm"><b className="text-brass">Local demo mode.</b> No database or email keys are set, so data is stored locally, emails are only logged, and replies are read by a simple keyword reader instead of Gemini. Add keys to <code>.env.local</code> for the real thing.</div>
+      ) : missing.length > 0 && <Setup missing={missing} compact />}
       <UploadCard />
       <section>
         <h2 className="text-lg font-semibold mb-3">Events</h2>

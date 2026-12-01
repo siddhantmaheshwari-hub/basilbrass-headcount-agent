@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { accessToken, COOKIE } from "@/middleware";
+import { accessCode, accessToken, COOKIE } from "@/middleware";
 
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   const { code } = (await req.json().catch(() => ({}))) as { code?: string };
-  const expected = process.env.APP_ACCESS_CODE ?? "";
+  const expected = accessCode();
   if (!expected) return NextResponse.json({ error: "APP_ACCESS_CODE is not configured on the server." }, { status: 500 });
   if ((code ?? "").trim() !== expected) return NextResponse.json({ error: "That access code is not right." }, { status: 401 });
   const res = NextResponse.json({ ok: true });

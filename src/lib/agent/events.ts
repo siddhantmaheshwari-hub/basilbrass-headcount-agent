@@ -106,7 +106,7 @@ export async function startEvent(deps: AgentDeps, eventId: number) {
     .where(and(eq(events.id, eventId), eq(events.status, "validated")))
     .returning();
   if (!r[0]) throw new UserError("This event has already been started.");
-  await logActivity(deps, eventId, "started", `RSVPs started by host. Window closes at ${closes.toISOString()}`);
+  await logActivity(deps, eventId, "started", `RSVPs started by host. Window closes at ${closes.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: deps.tz })}`);
   return r[0];
 }
 
