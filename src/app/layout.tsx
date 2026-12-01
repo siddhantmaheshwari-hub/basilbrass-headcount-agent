@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
 import { SignOut } from "@/components/client";
+import { accessGateOn } from "@/middleware";
 
 export const metadata: Metadata = { title: "Basil & Brass · Headcount Agent", description: "Upload a guest list, get a reliable headcount." };
 
@@ -21,7 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/" className="hover:text-primary">Events</Link>
             <Link href="/insights" className="hover:text-primary">Insights</Link>
             <Link href="/how-it-works" className="hover:text-primary">How it works</Link>
-            <SignOut />
+            {accessGateOn() && <SignOut />}
           </nav>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>

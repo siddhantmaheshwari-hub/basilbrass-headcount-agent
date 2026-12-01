@@ -25,7 +25,7 @@ npm run dev                     # http://localhost:3000
 | `GEMINI_API_KEY` / `GEMINI_MODEL` | AI Studio key; model defaults to `gemini-3.5-flash-lite` |
 | `GMAIL_USER` / `GMAIL_APP_PASSWORD` | dedicated bot Gmail + 16-char App Password (needs 2-Step Verification; IMAP is on by default) |
 | `CRON_SECRET` | long random string protecting `/api/cron` |
-| `APP_ACCESS_CODE` | passcode for the dashboard |
+| `APP_ACCESS_CODE`, `REQUIRE_ACCESS_CODE` | optional dashboard passcode — the login is **off** unless `REQUIRE_ACCESS_CODE=true` |
 | `APP_BASE_URL`, `TIMEZONE` | `https://<app>.vercel.app`, `Asia/Kolkata` |
 
 ## Deploy

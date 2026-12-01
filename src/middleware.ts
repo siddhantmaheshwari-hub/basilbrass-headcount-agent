@@ -8,6 +8,11 @@ export async function accessToken(code: string) {
   return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** The access-code login is off unless REQUIRE_ACCESS_CODE=true. /api/cron is always protected by CRON_SECRET. */
+export function accessGateOn() {
+  return process.env.REQUIRE_ACCESS_CODE === "true";
+}
+
 export function accessCode() {
   return process.env.APP_ACCESS_CODE || (process.env.NODE_ENV !== "production" ? "demo" : "");
 }
@@ -17,6 +22,7 @@ const PUBLIC = ["/login", "/api/login", "/api/cron", "/BasilBrass_Input_Template
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (PUBLIC.some((p) => pathname.startsWith(p)) || pathname.startsWith("/_next") || pathname === "/favicon.ico") return NextResponse.next();
+  if (!accessGateOn()) return NextResponse.next(); // login switched off (default for this project)
   const code = accessCode();
   const cookie = req.cookies.get(COOKIE)?.value;
   if (code && cookie === (await accessToken(code))) return NextResponse.next();

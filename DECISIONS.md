@@ -18,3 +18,4 @@
 16. **shadcn-style components written by hand** (dialog, hover card, skeleton, buttons on Tailwind tokens) instead of running the shadcn generator, to avoid its Radix dependency tree; same patterns, accessible native <dialog>.
 17. **Tests use PGlite** (in-process Postgres) with the same Drizzle migrations, a mock transport/inbox and a fake clock.
 18. **Local demo mode** (development only, no DATABASE_URL): in-process Postgres (PGlite) with the real migrations, emails logged instead of sent, keyword reader instead of Gemini, access code `demo`. Lets a reviewer click through every screen before keys exist. Never active in production.
+19. **Dashboard login is off by default** (owner decision: student project, reviewers open the URL directly). Anyone with the link can upload a list and start RSVPs. `/api/cron` stays protected by `CRON_SECRET`. Set `REQUIRE_ACCESS_CODE=true` to turn the access-code login back on.
