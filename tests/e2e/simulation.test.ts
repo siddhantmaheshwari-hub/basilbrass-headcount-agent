@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
+import ExcelJS from "exceljs";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { makeDeps, fakeCaller } from "../helpers/db";
@@ -10,11 +10,17 @@ import { events, guests, emailLog, uploads } from "@/db/schema";
 import { buildReplyTo } from "@/lib/email/parse";
 import { inviteEmail } from "@/lib/email/templates";
 
-const file = (f: string) => fs.readFileSync(path.resolve(__dirname, "../../test_files", f));
+// Official files ship with YOURINBOX placeholders (rejected by design); swap in a test name first.
+async function file(f: string): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(path.resolve(process.env.TEST_FILES_DIR ?? path.resolve(__dirname, "../../test_files"), f));
+  wb.eachSheet((ws) => ws.eachRow((r) => r.eachCell((c) => { if (typeof c.value === "string") c.value = c.value.replace(/YOURINBOX/g, "tester"); })));
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
 
 async function setup() {
   const ctx = await makeDeps();
-  const up = await handleUpload(ctx.deps, "01_valid_demo_event.xlsx", file("01_valid_demo_event.xlsx"));
+  const up = await handleUpload(ctx.deps, "01_valid_demo_event.xlsx", await file("01_valid_demo_event.xlsx"));
   if (!up.ok) throw new Error("upload failed");
   const gid = async (code: string) => (await ctx.db.select().from(guests).where(eq(guests.guestCode, code)))[0].id;
   return { ...ctx, eventId: up.eventId, gid };
@@ -45,13 +51,13 @@ describe("end-to-end: demo event with fake clock and mock mail", () => {
     clock.advanceSeconds(10);
     // real-email path: plus-tag routing, quoted text stripped
     inbox.push({
-      from: "yourinbox@gmail.com",
+      from: "tester@gmail.com",
       recipients: [buildReplyTo(deps.botAddress, "EV-DEMO", "G008")],
       date: clock.now(),
       text: "Yes coming, I'm Jain\n\nOn Mon, 1 Dec 2026, Basil <x@y.com> wrote:\n> please reply",
     });
     // bounce notice for G012 must not be treated as a reply
-    inbox.push({ from: "mailer-daemon@googlemail.com", subject: "Delivery Status Notification (Failure)", headers: { "x-failed-recipients": "yourinbox+g012@gmail.com" }, text: "Address not found" });
+    inbox.push({ from: "mailer-daemon@googlemail.com", subject: "Delivery Status Notification (Failure)", headers: { "x-failed-recipients": "tester+g012@gmail.com" }, text: "Address not found" });
     await runTick(deps);
     const g8 = (await db.select().from(guests).where(eq(guests.guestCode, "G008")))[0];
     expect(g8.status).toBe("attending");
@@ -71,7 +77,7 @@ describe("end-to-end: demo event with fake clock and mock mail", () => {
     clock.advanceMinutes(1);
     await runTick(deps);
     const r1 = transport.sent.filter((m) => m.subject.includes("Reminder:"));
-    expect(r1.map((m) => m.to).sort()).toEqual(["yourinbox+g001@gmail.com", "yourinbox+g004@gmail.com", "yourinbox+g011@gmail.com"]);
+    expect(r1.map((m) => m.to).sort()).toEqual(["tester+g001@gmail.com", "tester+g004@gmail.com", "tester+g011@gmail.com"]);
 
     // G005 answers the clarification unclearly -> unclear_final
     await submitTestReply(deps, eventId, await gid("G005"), "hmm");
@@ -97,9 +103,9 @@ describe("end-to-end: demo event with fake clock and mock mail", () => {
       "[EV-DEMO] ESCALATION [G004]",
       "[EV-DEMO] Final headcount",
     ]);
-    expect(closing[0].to).toBe("yourinbox+g009@gmail.com");
+    expect(closing[0].to).toBe("tester+g009@gmail.com");
     expect(closing[0].text).toMatch(/venue .* is now full/);
-    expect(closing.slice(1).every((m) => m.to === "yourinbox+host@gmail.com")).toBe(true);
+    expect(closing.slice(1).every((m) => m.to === "tester+host@gmail.com")).toBe(true);
 
     const final = closing[3].text;
     expect(final.startsWith(
@@ -128,9 +134,9 @@ describe("end-to-end: demo event with fake clock and mock mail", () => {
 
     // declined / opted-out guests got nothing after their reply
     const after = (to: string) => transport.sent.filter((m) => m.to === to).length;
-    expect(after("yourinbox+g003@gmail.com")).toBe(1); // invite only
-    expect(after("yourinbox+g006@gmail.com")).toBe(1);
-    expect(after("yourinbox+g005@gmail.com")).toBe(2); // invite + one clarification
+    expect(after("tester+g003@gmail.com")).toBe(1); // invite only
+    expect(after("tester+g006@gmail.com")).toBe(1);
+    expect(after("tester+g005@gmail.com")).toBe(2); // invite + one clarification
     expect((await db.select().from(events))[0].status).toBe("closed");
 
     // closing again is a no-op (exactly once)
@@ -147,7 +153,7 @@ describe("end-to-end: demo event with fake clock and mock mail", () => {
   it("invalid files: zero guest emails, host told when address is valid", async () => {
     const { deps, transport, db } = await makeDeps();
     for (const f of ["02_invalid_missing_event_sheet.xlsx", "03_invalid_empty_guest_list.xlsx", "04_invalid_guest_missing_email.xlsx", "05_invalid_no_host_email.xlsx", "06_invalid_duplicate_ids_bad_numbers.xlsx"]) {
-      const r = await handleUpload(deps, f, file(f));
+      const r = await handleUpload(deps, f, await file(f));
       expect(r.ok).toBe(false);
     }
     expect(await db.select().from(events)).toHaveLength(0);
@@ -157,7 +163,7 @@ describe("end-to-end: demo event with fake clock and mock mail", () => {
       "[EV-DEMO] Upload rejected — 2 problems found",
       "[EV-DEMO] Upload rejected — 4 problems found",
     ]);
-    expect(transport.sent.every((m) => m.to === "yourinbox+host@gmail.com")).toBe(true);
+    expect(transport.sent.every((m) => m.to === "tester+host@gmail.com")).toBe(true);
     expect((await db.select().from(uploads)).every((u) => u.status === "rejected")).toBe(true);
   });
 

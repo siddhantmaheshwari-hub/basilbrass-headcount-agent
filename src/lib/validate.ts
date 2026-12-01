@@ -47,6 +47,11 @@ export function parseYesNo(s: string): boolean | null {
   return null;
 }
 
+/** The template ships with "YOURINBOX" placeholders; never email one (it is a real stranger's Gmail). */
+export function isPlaceholderEmail(s: string) {
+  return /yourinbox/i.test(s);
+}
+
 /** Accepts 60, "60", " 60 ", "60.0". Returns null for anything else. */
 export function parseWholeNumber(s: string): number | null {
   const v = s.trim().replace(/,/g, "");
@@ -107,6 +112,7 @@ export function validateWorkbook(wb: RawWorkbook): ValidationResult {
       const host = get("host_email").toLowerCase();
       if (!host) errors.push({ sheet: "Event", row, column: "host_email", message: "The event has no host_email. Add the host's email address so they can receive the final headcount." });
       else if (!isValidEmail(host)) errors.push({ sheet: "Event", row, column: "host_email", message: `host_email "${host}" is not a valid email address. Fix the address.` });
+      else if (isPlaceholderEmail(host)) errors.push({ sheet: "Event", row, column: "host_email", message: `host_email "${host}" still contains the placeholder YOURINBOX. Replace it with a real address (check every sheet, not just Guests).` });
       else { event.hostEmail = host; notifiableHostEmail = host; }
 
       const num = (k: string, label: string) => {
@@ -166,6 +172,7 @@ export function validateWorkbook(wb: RawWorkbook): ValidationResult {
 
         if (!email) { errors.push({ sheet: "Guests", row, column: "email", message: `${who} has no email — add one or remove the guest.` }); rowOk = false; }
         else if (!isValidEmail(email)) { errors.push({ sheet: "Guests", row, column: "email", message: `${who} has an invalid email "${email}" — fix the address or remove the guest.` }); rowOk = false; }
+        else if (isPlaceholderEmail(email)) { errors.push({ sheet: "Guests", row, column: "email", message: `${who} still has the placeholder YOURINBOX in "${email}". Replace it with a real address.` }); rowOk = false; }
         else if (seenEmails.has(email)) { errors.push({ sheet: "Guests", row, column: "email", message: `${who} has the email ${email}, already used on row ${seenEmails.get(email)}. Each guest needs their own email address.` }); rowOk = false; }
         else seenEmails.set(email, row);
 

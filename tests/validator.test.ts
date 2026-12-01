@@ -5,8 +5,13 @@ import ExcelJS from "exceljs";
 import { readWorkbook } from "@/lib/excel";
 import { validateWorkbook, parseYesNo, parseWholeNumber } from "@/lib/validate";
 
-const dir = path.resolve(__dirname, "../test_files");
-const load = async (f: string) => validateWorkbook(await readWorkbook(fs.readFileSync(path.join(dir, f))));
+const dir = process.env.TEST_FILES_DIR ?? path.resolve(__dirname, "../test_files");
+// Official test files ship with YOURINBOX placeholders (which are rejected); tests swap in a real-looking name first.
+const load = async (f: string) => {
+  const wb = await readWorkbook(fs.readFileSync(path.join(dir, f)));
+  for (const s of wb.sheets) for (const r of s.rows) for (const k of Object.keys(r.values)) r.values[k] = r.values[k].replace(/YOURINBOX/g, "tester");
+  return validateWorkbook(wb);
+};
 
 async function build(sheets: Record<string, unknown[][]>) {
   const wb = new ExcelJS.Workbook();
@@ -38,7 +43,7 @@ describe("official test files", () => {
     const v = await load("03_invalid_empty_guest_list.xlsx");
     expect(v.ok).toBe(false);
     expect(v.errors.some((e) => /guest list is empty/.test(e.message))).toBe(true);
-    expect(v.notifiableHostEmail).toBe("yourinbox+host@gmail.com");
+    expect(v.notifiableHostEmail).toBe("tester+host@gmail.com");
   });
   it("04 guest with missing and invalid email: every error listed", async () => {
     const v = await load("04_invalid_guest_missing_email.xlsx");
@@ -61,12 +66,21 @@ describe("official test files", () => {
     const cols = v.errors.map((e) => e.column).sort();
     expect(cols).toEqual(["guest_id", "reminder_gap_minutes", "rsvp_window_minutes", "venue_capacity"]);
     expect(v.errors.find((e) => e.column === "guest_id")!.message).toMatch(/already used on row 2/);
-    expect(v.notifiableHostEmail).toBe("yourinbox+host@gmail.com");
+    expect(v.notifiableHostEmail).toBe("tester+host@gmail.com");
   });
   it("official template itself is valid", async () => {
     const v = validateWorkbook(await readWorkbook(fs.readFileSync(path.resolve(__dirname, "../docs/BasilBrass_Input_Template.xlsx"))));
     expect(v.ok).toBe(true);
     expect(v.event.eventCode).toBe("EV-01");
+  });
+});
+
+describe("placeholder guard", () => {
+  it("rejects untouched YOURINBOX addresses and never offers the host for email", async () => {
+    const v = validateWorkbook(await readWorkbook(fs.readFileSync(path.join(dir, "01_valid_demo_event.xlsx"))));
+    expect(v.ok).toBe(false);
+    expect(v.errors.filter((e) => /YOURINBOX/.test(e.message))).toHaveLength(13);
+    expect(v.notifiableHostEmail).toBeNull();
   });
 });
 
