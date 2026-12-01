@@ -3,7 +3,7 @@ export const env = {
   get gmailUser() { return (process.env.GMAIL_USER ?? "").trim().toLowerCase(); },
   get gmailAppPassword() { return (process.env.GMAIL_APP_PASSWORD ?? "").replace(/\s+/g, ""); },
   get geminiApiKey() { return process.env.GEMINI_API_KEY ?? ""; },
-  get geminiModel() { return process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash"; },
+  get geminiModel() { return process.env.GEMINI_MODEL?.trim() || "gemini-flash-latest"; },
   get cronSecret() { return process.env.CRON_SECRET ?? ""; },
   get accessCode() { return process.env.APP_ACCESS_CODE ?? ""; },
   get baseUrl() { return (process.env.APP_BASE_URL ?? "http://localhost:3000").replace(/\/$/, ""); },
