@@ -14,7 +14,7 @@
 12. **First IMAP poll** reads only mail received since the earliest active event started, so old inbox mail is never processed.
 13. **Late replies** (after close) are stored and shown in the activity log, never counted.
 14. **Rejected upload with no event_id** uses `[UPLOAD]` as the subject prefix.
-15. **Gemini model default `gemini-3.8-flash`** — the newest Flash model listed for the key on 1 Dec 2026 (the `gemini-flash-latest` alias returned 404). Overridable via `GEMINI_MODEL`.
+15. **Gemini model `gemini-3.5-flash-lite`.** The first live run used `gemini-3.8-flash`: ~21 s per call (≈1,000 thinking tokens), which pushed agent runs past Vercel's 60 s limit. Flash-lite answers in ~1 s and still scored 100% on the 44-reply eval. Each AI call is also capped at 10 s, and replies left half-processed by a cut-off run are retried automatically after 2 minutes.
 16. **shadcn-style components written by hand** (dialog, hover card, skeleton, buttons on Tailwind tokens) instead of running the shadcn generator, to avoid its Radix dependency tree; same patterns, accessible native <dialog>.
 17. **Tests use PGlite** (in-process Postgres) with the same Drizzle migrations, a mock transport/inbox and a fake clock.
 18. **Local demo mode** (development only, no DATABASE_URL): in-process Postgres (PGlite) with the real migrations, emails logged instead of sent, keyword reader instead of Gemini, access code `demo`. Lets a reviewer click through every screen before keys exist. Never active in production.

@@ -3,6 +3,7 @@ import { DIETARY_CATEGORIES } from "../report";
 export const PROMPT_VERSION = "v1";
 export const CONFIDENCE_THRESHOLD = 0.7;
 export const MAX_PLUS_ONES = 10;
+export const AI_CALL_TIMEOUT_MS = 10_000;
 
 export const RSVP_QUESTION =
   "Are you coming? Are you bringing anyone with you (how many)? Any dietary requirements for you and your guests?";
@@ -205,7 +206,7 @@ export function geminiCaller(apiKey: string, model: string): ModelCaller {
   const { GoogleGenAI } = require("@google/genai");
   const ai = new GoogleGenAI({ apiKey });
   return async (system, user) => {
-    const res = await ai.models.generateContent({
+    const call = ai.models.generateContent({
       model,
       contents: user,
       config: {
@@ -216,6 +217,11 @@ export function geminiCaller(apiKey: string, model: string): ModelCaller {
         maxOutputTokens: 1024,
       },
     });
+    // Hard cap per call so one slow response can never stall a whole agent run (60s function limit).
+    const res = await Promise.race([
+      call,
+      new Promise<never>((_, rej) => setTimeout(() => rej(Object.assign(new Error("timeout: AI call exceeded 10s"), { status: 504 })), AI_CALL_TIMEOUT_MS)),
+    ]);
     const usage = res.usageMetadata ?? {};
     return {
       text: res.text ?? "",

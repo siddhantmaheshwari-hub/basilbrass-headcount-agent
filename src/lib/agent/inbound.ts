@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, min } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, lt, min, or } from "drizzle-orm";
 import { emailLog, events, guests, inboundMessages, settings, unmatchedInbound, type Event, type Guest } from "@/db/schema";
 import type { AgentDeps } from "./deps";
 import { logActivity } from "./send";
@@ -206,9 +206,13 @@ export async function pollInbox(deps: AgentDeps): Promise<{ processed: number; e
 
 /** Retry replies that were queued because the AI was unavailable. */
 export async function retryQueued(deps: AgentDeps, eventId?: number) {
-  const where = eventId
-    ? and(eq(inboundMessages.status, "queued_for_ai"), eq(inboundMessages.eventId, eventId))
-    : eq(inboundMessages.status, "queued_for_ai");
+  // queued_for_ai: the AI was busy. "received" + older than 2 min: a run was cut off mid-way (e.g. timeout) — never lose it.
+  const stale = new Date(deps.now().getTime() - 2 * 60_000);
+  const pending = or(
+    eq(inboundMessages.status, "queued_for_ai"),
+    and(eq(inboundMessages.status, "received"), eq(inboundMessages.kind, "reply"), isNotNull(inboundMessages.guestId), lt(inboundMessages.receivedAt, stale)),
+  );
+  const where = eventId ? and(pending, eq(inboundMessages.eventId, eventId)) : pending;
   const rows = await deps.db.select().from(inboundMessages).where(where).orderBy(inboundMessages.receivedAt).limit(15);
   for (const r of rows) {
     if (!r.guestId || !r.eventId) continue;

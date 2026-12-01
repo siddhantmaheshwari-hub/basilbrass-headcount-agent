@@ -22,7 +22,7 @@ npm run dev                     # http://localhost:3000
 | Variable | What |
 |---|---|
 | `DATABASE_URL` | Neon **pooled** connection string |
-| `GEMINI_API_KEY` / `GEMINI_MODEL` | AI Studio key; model defaults to `gemini-3.8-flash` |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | AI Studio key; model defaults to `gemini-3.5-flash-lite` |
 | `GMAIL_USER` / `GMAIL_APP_PASSWORD` | dedicated bot Gmail + 16-char App Password (needs 2-Step Verification; IMAP is on by default) |
 | `CRON_SECRET` | long random string protecting `/api/cron` |
 | `APP_ACCESS_CODE` | passcode for the dashboard |
