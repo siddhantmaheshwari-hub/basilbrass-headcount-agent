@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
-import { SignOut } from "@/components/client";
+import { SignOut, ThemeToggle } from "@/components/client";
 import { accessGateOn } from "@/middleware";
 
 export const metadata: Metadata = { title: "Basil & Brass · Headcount Agent", description: "Upload a guest list, get a reliable headcount." };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("bb-theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}` }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/" className="hover:text-primary">Events</Link>
             <Link href="/insights" className="hover:text-primary">Insights</Link>
             <Link href="/how-it-works" className="hover:text-primary">How it works</Link>
+            <ThemeToggle />
             {accessGateOn() && <SignOut />}
           </nav>
         </header>

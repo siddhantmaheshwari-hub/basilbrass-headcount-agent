@@ -13,21 +13,26 @@
   --warn: #a16a12;
   --ok: #2f7a4f;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #131714;
-    --surface: #1b211d;
-    --ink: #ece8e1;
-    --muted: #9aa39d;
-    --line: #2c3530;
-    --primary: #5fae86;
-    --primary-ink: #0f1411;
-    --brass: #d1ad73;
-    --danger: #e0715f;
-    --warn: #e0a64a;
-    --ok: #6cc28f;
-  }
+/* Light is the default; dark only when the visitor picks it with the header toggle. */
+:root[data-theme="dark"] {
+  --bg: #131714;
+  --surface: #1b211d;
+  --ink: #ece8e1;
+  --muted: #9aa39d;
+  --line: #2c3530;
+  --primary: #5fae86;
+  --primary-ink: #0f1411;
+  --brass: #d1ad73;
+  --danger: #e0715f;
+  --warn: #e0a64a;
+  --ok: #6cc28f;
 }
+
+.hero { position: relative; overflow: hidden; border-radius: 20px; min-height: 280px; display: flex; align-items: flex-end; }
+.hero-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(16,38,28,.9) 0%, rgba(16,38,28,.65) 50%, rgba(16,38,28,.2) 100%); }
+.brass-rule { height: 1px; background: linear-gradient(90deg, var(--brass), transparent); }
+.lift { transition: transform .15s, box-shadow .15s, border-color .15s; }
+.lift:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -14px rgba(31,77,58,.4); }
 
 @theme inline {
   --color-bg: var(--bg);

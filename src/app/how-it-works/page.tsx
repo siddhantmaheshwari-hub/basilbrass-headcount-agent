@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 export default function HowItWorks() {
   const decisions: [string, string][] = [
     ["1. Outcome", "After this system runs, the host receives a Final headcount whose total equals the actual seated guests, for every event, with zero executive time spent chasing."],
@@ -18,9 +20,17 @@ export default function HowItWorks() {
   ];
   return (
     <div className="max-w-3xl space-y-8">
+      <div className="relative h-56 sm:h-72 rounded-[20px] overflow-hidden">
+        <Image src="/images/hall.jpg" alt="" fill priority sizes="(max-width: 768px) 100vw, 768px" className="object-cover" />
+      </div>
       <div>
         <h1 className="font-serif text-4xl text-primary">How it works</h1>
         <p className="text-muted mt-2">Basil &amp; Brass runs ~15 dinners a month. Replies come in free text (&ldquo;will bring my wife&rdquo;, &ldquo;maybe&rdquo;), the tally is kept by hand, and the caterer over-orders when it&apos;s wrong. This agent removes the chasing and makes the number traceable.</p>
+      </div>
+
+      <div className="relative h-48 sm:h-60 rounded-[20px] overflow-hidden">
+        <Image src="/images/offsite.jpg" alt="" fill sizes="(max-width: 768px) 100vw, 768px" className="object-cover object-[center_75%] blur-[6px] scale-110" />
+        <div className="absolute inset-0 bg-[#10261c]/45" />
       </div>
 
       <section className="card p-6 border-brass">

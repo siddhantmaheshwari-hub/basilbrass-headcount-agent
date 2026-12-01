@@ -1,8 +1,27 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, Upload, LogOut, Copy, Check, Loader2, FlaskConical } from "lucide-react";
+import { Download, Upload, LogOut, Copy, Check, Loader2, FlaskConical, Sun, Moon } from "lucide-react";
+
+export function ThemeToggle() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => setDark(document.documentElement.dataset.theme === "dark"), []);
+  return (
+    <button
+      className="text-muted hover:text-ink"
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      onClick={() => {
+        const next = !dark;
+        setDark(next);
+        document.documentElement.dataset.theme = next ? "dark" : "light";
+        try { localStorage.setItem("bb-theme", next ? "dark" : "light"); } catch {}
+      }}
+    >
+      {dark ? <Sun size={16} /> : <Moon size={16} />}
+    </button>
+  );
+}
 
 export function SignOut() {
   const router = useRouter();

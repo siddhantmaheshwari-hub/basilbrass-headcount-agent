@@ -167,6 +167,8 @@ export default function EventClient({ initial }: { initial: EventView }) {
         <Kpi label="VIPs not replied" value={counts.vipNoReply} tone={counts.vipNoReply ? "danger" : undefined} />
       </div>
 
+      <SeatBar v={v} />
+
       <div className="grid lg:grid-cols-[1fr_320px] gap-6">
         <div className="space-y-3 min-w-0">
           <div className="flex flex-wrap gap-2 items-center">
@@ -311,6 +313,42 @@ function TestConsole({ v, onDone, onErr }: { v: EventView; onDone: (m: string) =
 function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   return <div><div className="text-xs text-muted uppercase tracking-wide">{label}</div><div className="text-2xl font-semibold mt-1">{value}</div></div>;
 }
+/** One bar for the whole room: VIP seats, other seats, empty seats — plus who is waitlisted. Same allocation as the final email. */
+function SeatBar({ v }: { v: EventView }) {
+  const cap = v.event.venueCapacity;
+  const vipIds = new Set(v.guests.filter((g) => g.vip).map((g) => g.id));
+  let vip = 0, other = 0, waitParties = 0;
+  for (const r of v.projection.results) {
+    if (r.finalStatus === "ATTENDING") { if (vipIds.has(r.id)) vip += r.seats; else other += r.seats; }
+    if (r.finalStatus === "WAITLISTED") waitParties++;
+  }
+  const empty = Math.max(0, cap - vip - other);
+  const pct = (n: number) => `${cap ? (n / cap) * 100 : 0}%`;
+  const diet = (v.projection.dietary ?? []).filter((d) => d.count > 0);
+  return (
+    <div className="card p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+        <h3 className="font-semibold">The room</h3>
+        <span className="text-sm text-muted">{vip + other} of {cap} seats filled{waitParties ? ` · ${waitParties} on waitlist` : ""}</span>
+      </div>
+      <div className="flex h-4 rounded-full overflow-hidden bg-line" role="img" aria-label={`${vip} VIP seats, ${other} other seats, ${empty} empty`}>
+        <div className="bg-brass" style={{ width: pct(vip) }} />
+        <div className="bg-primary" style={{ width: pct(other) }} />
+      </div>
+      <div className="flex flex-wrap gap-4 mt-3 text-xs text-muted">
+        <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full bg-brass" /> VIPs seated · {vip}</span>
+        <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full bg-primary" /> Others seated · {other}</span>
+        <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full bg-line border border-muted/40" /> Empty · {empty}</span>
+      </div>
+      {diet.length > 0 && (
+        <div className="flex flex-wrap gap-2 mt-4">
+          {diet.map((d) => <span key={d.label} className="pill bg-ok/10 text-ok">{d.label} · {d.count}</span>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Kpi({ label, value, tone }: { label: string; value: React.ReactNode; tone?: string }) {
   const color = tone === "ok" ? "text-ok" : tone === "warn" ? "text-warn" : tone === "danger" ? "text-danger" : "";
   return <div className="card p-4"><div className="text-xs text-muted">{label}</div><div className={`text-2xl font-semibold mt-1 ${color}`}>{value}</div></div>;
