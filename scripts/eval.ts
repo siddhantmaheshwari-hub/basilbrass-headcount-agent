@@ -6,7 +6,7 @@ import { runEval } from "../src/lib/classifier/eval";
 async function main() {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY missing in .env.local");
-  const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
+  const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
   console.log(`Running classifier eval with ${model}...`);
   const r = await runEval(geminiCaller(key, model), 5);
   const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
